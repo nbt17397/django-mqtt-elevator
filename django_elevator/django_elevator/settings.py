@@ -27,9 +27,31 @@ SECRET_KEY = 'django-insecure-!%kv5xs_8a@6l9^riqv7&7d7q4+l7p9kixbh&#qr^jdt=gy^ey
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
-# APPEND_SLASH = False
-ALLOWED_HOSTS = ["*"]
 
+ALLOWED_HOSTS = ["*"]
+#CORS_ALLOW_ALL_ORIGINS = True
+CSRF_TRUSTED_ORIGINS = ["https://api-elevator.haophuong.com"]
+
+CORS_ALLOW_HEADERS = [
+    "accept",
+    "accept-encoding",
+    "authorization",
+    "content-type",
+    "dnt",
+    "origin",
+    "user-agent",
+    "x-csrftoken",
+    "x-requested-with",
+]
+
+CORS_ALLOW_METHODS = [
+    "DELETE",
+    "GET",
+    "OPTIONS",
+    "PATCH",
+    "POST",
+    "PUT",
+]
 
 # Application definition
 
@@ -53,12 +75,12 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'corsheaders.middleware.CorsMiddleware',
     'requestlogs.middleware.RequestLogsMiddleware',
 ]
 
