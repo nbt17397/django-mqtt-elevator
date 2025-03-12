@@ -388,6 +388,3 @@ def setting_data(request):
         )
     
     return Response({'status': 'success'}, status=201)
-
-
-
