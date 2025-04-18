@@ -22,5 +22,11 @@ urlpatterns = [
     path('api/login/', views.login_api),
     path('api/user/', views.get_user_data),
     path('api/receive-data/', views.receive_data),
+<<<<<<< HEAD
     path('api/notification-data/',views.notification_data)
 ]
+=======
+    path('api/notification-data/',views.notification_data),
+    path('api/historical-data/',views.historical_data)
+]
+>>>>>>> aa2e2105f7286730c77a1f031ebb380b919ca4fd
