@@ -81,20 +81,24 @@ class Register(ItemBase):
     description = models.CharField(max_length=1000, null=True, blank=True)
     board = models.ForeignKey(Board, on_delete=models.CASCADE, related_name='registers')
     group = models.ForeignKey(Group, on_delete=models.SET_NULL, null=True, blank=True, related_name='registers')
-    value = models.IntegerField() 
+    value = models.FloatField() 
     type = models.CharField(max_length=255)
+    unit = models.CharField(max_length=225, null=True, blank=True)
     topic = models.CharField(max_length=255, null=True, blank=True) 
     status = models.BooleanField(default=True)
-
+    read_only = models.BooleanField(default=False)
 
 
 class Notification(models.Model): 
     
-    board = models.ForeignKey(Board, on_delete=models.CASCADE, related_name='notifications') 
+    location = models.ForeignKey(Location, on_delete=models.CASCADE, related_name='notifications', null=True, blank=True)
+    board = models.ForeignKey(Board, on_delete=models.CASCADE, related_name='notifications', null=True, blank=True) 
     register = models.ForeignKey(Register, on_delete=models.CASCADE, related_name='notifications', null=True, blank=True)
     title = models.CharField(max_length=500, null=False)
-    description = models.CharField(max_length=1000) 
+    description = models.CharField(max_length=1000, null=True, blank=True) 
     timestamp = models.DateTimeField(auto_now_add=True)
+    level = models.IntegerField(default=0)
+    is_confirm = models.BooleanField(default=False)
 
 
 class HistoricalData(models.Model): 

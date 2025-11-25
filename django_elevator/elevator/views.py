@@ -35,7 +35,7 @@ def login_api(request):
     serializer.is_valid(raise_exception=True)
     user = serializer.validated_data['user']
 
-    user.auth_token_set.all().delete()
+   # user.auth_token_set.all().delete()
     _, token = AuthToken.objects.create(user)
 
     device_token = request.data.get('device_token')
@@ -136,6 +136,15 @@ class LocationViewSet(viewsets.ModelViewSet):
         result_page = paginator.paginate_queryset(boards, request)
         serializer = BoardReadSerializer(result_page, many=True)
         return paginator.get_paginated_response(serializer.data)
+
+    @action(detail=True, methods=['get']) 
+    def notifications(self, request, pk=None): 
+        location = self.get_object() 
+        paginator = StandardResultsSetPagination()
+        notifications = location.notifications.all().order_by('-timestamp')
+        result_page = paginator.paginate_queryset(notifications, request)
+        serializer = NotificationReadSerializer(result_page, many=True)
+        return paginator.get_paginated_response(serializer.data)
     
 class BoardTypeViewSet(viewsets.ModelViewSet):
     queryset = BoardType.objects.all()
@@ -227,7 +236,7 @@ class RegisterViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['get'], url_path='historical-data/all')
     def historical_data_all(self, request, pk=None):
         register = self.get_object()
-        historical_data = register.historical_data.all()
+        historical_data = register.historical_data.all().order_by('-timestamp')
         serializer = HistoricalDataWriteSerializer(historical_data, many=True)
         return Response(serializer.data)
     
@@ -393,27 +402,94 @@ def receive_data(request):
 @api_view(['POST'])
 def notification_data(request):
     data = request.data
-    print('Notification data:', data)
-    board_id = data.get('id')
-    print('Board ID:', board_id)
     
-    try:
-        board = Board.objects.get(device_id=board_id)
-        print('Board found:', board)
-    except Board.DoesNotExist:
-        print('Board not found')
-        return Response({'status': 'fail', 'message': 'Board not found'}, status=404)
+    location_id = data.get('location')
+    title = data.get('title')
+    level = data.get('level')
+    description = data.get('description', '')
     
-    data = data.get('data')
-    Notification.objects.create(
-        board=board,
-        # register=register,
-        title=data['title'],
-        description=data['description']
-    )
-     
-    return Response({'status': 'success'}, status=201)
+    if not all([location_id, title, level is not None]):
+        return Response(
+            {"error": "Missing required data."},
+            status=status.HTTP_400_BAD_REQUEST
+        )
 
+    try:
+        notification = Notification.objects.create(
+            location_id=location_id, 
+            title=title,
+            level=level,
+            description=description,
+        )
+        
+        return Response(
+            {"message": "Notification created.", "id": notification.id},
+            status=status.HTTP_201_CREATED
+        )
+
+    except Exception as e:
+        return Response(
+            {"error": f"Error creating notification: {e}"},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+@api_view(['POST'])
+def historical_data_by_topic(request):
+    # Dữ liệu POST gửi từ Node-RED: Cần có {"tagName": "...", "value": "..."}
+    data = request.data
+    
+    # 1. Lấy topic và value trực tiếp từ payload
+    register_topic = data.get('tagName')
+    value = data.get('value')  # Giả định giá trị được gửi trực tiếp
+    
+    print('Register Topic:', register_topic)
+    print('Value:', value)
+
+    # 2. Kiểm tra tính hợp lệ của dữ liệu
+    if not register_topic or value is None:
+        print('Topic or Value not provided')
+        return Response({'status': 'fail', 'message': 'TagName or Value not provided'}, status=400)
+    
+    # 3. Tìm kiếm Register dựa trên trường topic (Giả định mô hình Register có trường 'topic')
+    try:
+        register = Register.objects.get(topic=register_topic)
+        print('Register found:', register)
+        
+        # 4. Tạo HistoricalData
+        HistoricalData.objects.create(
+            register=register,
+            type=register.type,
+            value=value
+        )
+        
+    except Register.DoesNotExist:
+        # 5. Nếu Register không tìm thấy, tạo/cập nhật mới
+        print('Register not found. Creating/Updating...')
+        
+        # Tạo/Cập nhật Register (sử dụng topic làm name và tìm kiếm)
+        obj, created = Register.objects.update_or_create(
+            topic=register_topic, # Tiêu chí tìm kiếm/tạo
+            defaults={
+                'name': register_topic, # Đặt name mặc định là topic nếu tạo mới
+                'value': value, 
+                # Lưu ý: Cần thêm các trường bắt buộc khác (nếu có, ví dụ: board)
+            }
+        )
+
+        if created:
+            print(f'New Register created: {obj.name}')
+        else:
+            print(f'Existing Register updated: {obj.name}')
+            
+        # 6. Tạo HistoricalData cho Register mới/cập nhật
+        HistoricalData.objects.create(
+            register=obj,
+            type=obj.type,
+            value=value
+        )
+
+    # 7. Trả về thành công
+    return Response({'status': 'success'}, status=201)
 
 @api_view(['POST'])
 def historical_data(request):

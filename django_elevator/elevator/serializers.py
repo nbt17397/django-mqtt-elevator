@@ -108,7 +108,7 @@ class RegisterReadSerializer(serializers.ModelSerializer):
 class RegisterWriteSerializer(serializers.ModelSerializer):
     class Meta:
         model = Register
-        fields = ['name', 'description', 'board', 'value', 'type', 'status', 'topic']
+        fields = ['name', 'description', 'board', 'group', 'value', 'type', 'unit', 'status', 'topic', 'read_only']
 
 
 class NotificationReadSerializer(serializers.ModelSerializer):
@@ -122,7 +122,7 @@ class NotificationReadSerializer(serializers.ModelSerializer):
 class NotificationWriteSerializer(serializers.ModelSerializer):
     class Meta:
         model = Notification
-        fields = ['title', 'board', 'register', 'description']
+        fields = ['location' ,'title', 'board', 'register', 'description', 'is_confirm', 'level']
 
 
 class HistoricalDataReadSerializer(serializers.ModelSerializer):
